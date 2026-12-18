@@ -162,7 +162,7 @@ fun SolicitudesScreen(
                             Text(solicitud.descripcion)
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Estado: ${solicitud.estado}",
+                                text = "Estado: ${solicitud.estado}+(aprobado)",
                                 fontWeight = FontWeight.Bold
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

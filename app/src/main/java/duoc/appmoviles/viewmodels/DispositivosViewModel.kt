@@ -12,35 +12,29 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// ViewModel de los dispositivos de prueba del perfil.
-// Los datos viven en el microservicio ms-dispositivos; este ViewModel los pide al repositorio.
-// Recibe el repositorio por el constructor para poder reemplazarlo en las pruebas.
 class DispositivosViewModel(
     private val repository: DispositivoRepository = DispositivoRepository()
 ) : ViewModel() {
 
-    // Lista de dispositivos: privada para modificar, pública solo de lectura
     private val _dispositivos = MutableStateFlow<List<Dispositivo>>(emptyList())
     val dispositivos: StateFlow<List<Dispositivo>> = _dispositivos.asStateFlow()
 
-    // true mientras se espera la respuesta del microservicio
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
 
-    // Mensaje de error (null si todo salió bien)
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    // Estado del formulario: nombre, sistema y sus errores
     private val _formDispositivo = MutableStateFlow(DispositivoFormState())
     val formDispositivo: StateFlow<DispositivoFormState> = _formDispositivo.asStateFlow()
 
-    // Al abrir la pantalla se cargan los dispositivos
+    // Variable para saber qué dispositivo estamos editando (si es null, estamos creando)
+    private var dispositivoEditando: Dispositivo? = null
+
     init {
         cargarDispositivos()
     }
 
-    // GET: pide todos los dispositivos al microservicio
     fun cargarDispositivos() {
         viewModelScope.launch {
             _cargando.value = true
@@ -48,27 +42,28 @@ class DispositivosViewModel(
             try {
                 _dispositivos.value = repository.listar()
             } catch (e: Exception) {
-                Log.e("TioTec", "Error en Dispositivos", e)
-                _error.value = "No se pudo conectar con el microservicio de dispositivos. Revisa que esté encendido."
+                _error.value = "Error al conectar con el microservicio."
             } finally {
                 _cargando.value = false
             }
         }
     }
 
-    // Actualiza el nombre del dispositivo y limpia su error
     fun onNombreDispositivoChange(valor: String) {
         _formDispositivo.update { it.copy(nombre = valor, errorNombre = null) }
     }
 
-    // Actualiza el sistema operativo y limpia su error
     fun onSistemaDispositivoChange(valor: String) {
         _formDispositivo.update { it.copy(sistema = valor, errorSistema = null) }
     }
 
-    // POST: valida el formulario y, si está bien, registra el dispositivo en el microservicio.
-    // Devuelve true si el formulario era válido.
-    fun agregarDispositivo(): Boolean {
+    // Prepara el formulario para editar un dispositivo
+    fun prepararEdicion(dispositivo: Dispositivo) {
+        dispositivoEditando = dispositivo
+        _formDispositivo.value = DispositivoFormState(nombre = dispositivo.nombre, sistema = dispositivo.sistema)
+    }
+
+    fun guardarDispositivo(): Boolean {
         val form = _formDispositivo.value
         val errorNombre = if (form.nombre.isBlank()) "Campo obligatorio" else null
         val errorSistema = if (form.sistema.isBlank()) "Campo obligatorio" else null
@@ -77,20 +72,26 @@ class DispositivosViewModel(
 
         viewModelScope.launch {
             try {
-                val creado = repository.crear(form.nombre.trim(), form.sistema.trim())
-                // El nuevo queda arriba de la lista y el formulario se limpia
-                _dispositivos.value = listOf(creado) + _dispositivos.value
+                if (dispositivoEditando == null) {
+                    // MODO CREAR
+                    val creado = repository.crear(form.nombre.trim(), form.sistema.trim())
+                    _dispositivos.value = listOf(creado) + _dispositivos.value
+                } else {
+                    // MODO EDITAR
+                    val editado = dispositivoEditando!!.copy(nombre = form.nombre.trim(), sistema = form.sistema.trim())
+                    repository.actualizar(editado)
+                    cargarDispositivos()
+                    dispositivoEditando = null // Limpiamos el modo edición
+                }
                 _formDispositivo.value = DispositivoFormState()
                 _error.value = null
             } catch (e: Exception) {
-                Log.e("TioTec", "Error en Dispositivos", e)
-                _error.value = "No se pudo registrar el dispositivo"
+                _error.value = "Error al guardar el dispositivo"
             }
         }
         return true
     }
 
-    // DELETE: elimina un dispositivo y lo quita de la lista
     fun eliminarDispositivo(dispositivo: Dispositivo) {
         val id = dispositivo.id ?: return
         viewModelScope.launch {
@@ -101,7 +102,6 @@ class DispositivosViewModel(
                     _error.value = "No se pudo eliminar el dispositivo"
                 }
             } catch (e: Exception) {
-                Log.e("TioTec", "Error en Dispositivos", e)
                 _error.value = "No se pudo eliminar el dispositivo"
             }
         }

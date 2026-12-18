@@ -52,7 +52,7 @@ class DispositivosViewModelTest : StringSpec({
         coEvery { repo.listar() } returns emptyList()
         val vm = DispositivosViewModel(repo)
 
-        vm.agregarDispositivo() shouldBe false
+        vm.guardarDispositivo() shouldBe false
         vm.formDispositivo.value.errorNombre shouldBe "Campo obligatorio"
         vm.formDispositivo.value.errorSistema shouldBe "Campo obligatorio"
         coVerify(exactly = 0) { repo.crear(any(), any()) }
@@ -62,7 +62,7 @@ class DispositivosViewModelTest : StringSpec({
         val repo = mockk<DispositivoRepository>()
         coEvery { repo.listar() } returns emptyList()
         val vm = DispositivosViewModel(repo)
-        vm.agregarDispositivo()
+        vm.guardarDispositivo()
 
         vm.onNombreDispositivoChange("Tablet")
         vm.onSistemaDispositivoChange("Android 13")
@@ -81,7 +81,7 @@ class DispositivosViewModelTest : StringSpec({
         vm.onNombreDispositivoChange(" Tablet ")
         vm.onSistemaDispositivoChange("Android 13")
 
-        vm.agregarDispositivo() shouldBe true
+        vm.guardarDispositivo() shouldBe true
         vm.dispositivos.value shouldContainExactly listOf(tablet, celular)
         vm.formDispositivo.value.nombre shouldBe ""
         vm.formDispositivo.value.sistema shouldBe ""
@@ -95,9 +95,9 @@ class DispositivosViewModelTest : StringSpec({
         vm.onNombreDispositivoChange("Tablet")
         vm.onSistemaDispositivoChange("Android 13")
 
-        vm.agregarDispositivo()
+        vm.guardarDispositivo()
 
-        vm.error.value shouldBe "No se pudo registrar el dispositivo"
+        vm.error.value shouldBe "Error al guardar el dispositivo"
     }
 
     "eliminar (DELETE) quita el dispositivo de la lista" {
@@ -132,5 +132,19 @@ class DispositivosViewModelTest : StringSpec({
         vm.eliminarDispositivo(celular)
 
         vm.error.value shouldBe "No se pudo eliminar el dispositivo"
+    }
+
+    "editar (PUT) actualiza los datos del dispositivo en el microservicio" {
+        val repo = mockk<DispositivoRepository>()
+        val celularModificado = celular.copy(nombre = "Celular Actualizado")
+        coEvery { repo.listar() } returns listOf(celular) andThen listOf(celularModificado)
+        coEvery { repo.actualizar(any()) } returns celularModificado
+
+        val vm = DispositivosViewModel(repo)
+        vm.prepararEdicion(celular)
+        vm.onNombreDispositivoChange("Celular Actualizado")
+        vm.guardarDispositivo()
+
+        coVerify { repo.actualizar(match { it.nombre == "Celular Actualizado" }) }
     }
 })

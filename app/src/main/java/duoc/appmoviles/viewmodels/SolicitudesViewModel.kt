@@ -77,6 +77,7 @@ class SolicitudesViewModel(
     // Devuelve true si el formulario era válido.
     fun crearSolicitud(): Boolean {
         val actual = _form.value
+
         val error = validarDescripcion(actual.descripcion)
         _form.update { it.copy(errorDescripcion = error) }
         if (error != null) return false

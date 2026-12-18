@@ -66,7 +66,11 @@ fun PerfilScreen(
         if (concedido) {
             camaraLauncher.launch(perfilViewModel.prepararFotoCamara())
         } else {
-            Toast.makeText(context, "Sin permiso de cámara no se puede tomar la foto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                "Sin permiso de cámara no se puede tomar la foto",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -151,8 +155,10 @@ fun PerfilScreen(
                     leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                     trailingIcon = {
                         if (formPerfil.errorNombre != null) {
-                            Icon(Icons.Default.Warning, contentDescription = "Error",
-                                tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Default.Warning, contentDescription = "Error",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     },
                     isError = formPerfil.errorNombre != null,
@@ -206,8 +212,10 @@ fun PerfilScreen(
                     leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
                     trailingIcon = {
                         if (formDispositivo.errorNombre != null) {
-                            Icon(Icons.Default.Warning, contentDescription = "Error",
-                                tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Default.Warning, contentDescription = "Error",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     },
                     isError = formDispositivo.errorNombre != null,
@@ -227,8 +235,10 @@ fun PerfilScreen(
                     leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     trailingIcon = {
                         if (formDispositivo.errorSistema != null) {
-                            Icon(Icons.Default.Warning, contentDescription = "Error",
-                                tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Default.Warning, contentDescription = "Error",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     },
                     isError = formDispositivo.errorSistema != null,
@@ -241,10 +251,13 @@ fun PerfilScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                // --- BOTÓN ACTUALIZADO PARA GUARDAR (CREAR O EDITAR) ---
                 Button(
-                    onClick = { dispositivosViewModel.agregarDispositivo() },
+                    onClick = { dispositivosViewModel.guardarDispositivo() },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Agregar dispositivo") }
+                ) { Text("Guardar dispositivo") }
+
                 // Si el microservicio no responde, se avisa y se puede reintentar
                 errorDispositivos?.let { mensaje ->
                     Text(text = mensaje, color = MaterialTheme.colorScheme.error)
@@ -259,24 +272,27 @@ fun PerfilScreen(
                 item { Text("Aún no has registrado dispositivos.") }
             } else {
                 items(dispositivos) { dispositivo ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Row(
-                            modifier = Modifier
-                                .padding(12.dp)
-                                .fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = dispositivo.nombre,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Text(text = dispositivo.nombre, fontWeight = FontWeight.Bold)
                                 Text(dispositivo.sistema)
                             }
-                            TextButton(
-                                onClick = { dispositivosViewModel.eliminarDispositivo(dispositivo) }
-                            ) { Text("Eliminar") }
+
+                            // Botón Editar
+                            TextButton(onClick = { dispositivosViewModel.prepararEdicion(dispositivo) }) {
+                                Text("Editar")
+                            }
+
+                            // Botón Eliminar
+                            TextButton(onClick = {
+                                dispositivosViewModel.eliminarDispositivo(dispositivo)
+                            }) {
+                                Text("Eliminar")
+                            }
                         }
                     }
                 }

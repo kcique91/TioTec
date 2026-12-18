@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
-class PerfilViewModel(application: Application) : AndroidViewModel(application) {
+class PerfilViewModel(
+    application: Application,
+    carpetaFotosOverride: File? = null
+) : AndroidViewModel(application) {
 
     // DAO del perfil (los dispositivos ahora viven en el microservicio ms-dispositivos)
     private val perfilDao = AppDatabase.obtener(application).perfilDao()
@@ -31,7 +34,8 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     // ----- Foto del perfil (cámara y galería) -----
 
     // Carpeta privada de la app donde se guarda la foto (la misma de file_paths.xml)
-    private val carpetaFotos = File(application.filesDir, "imagenes").apply { mkdirs() }
+    private val carpetaFotos = (carpetaFotosOverride ?: File(application.filesDir, "imagenes"))
+        .apply { mkdirs() }
 
     // Uri de la foto actual: privado para modificar, público solo lectura.
     // Al abrir la app se busca si ya había una foto guardada.
